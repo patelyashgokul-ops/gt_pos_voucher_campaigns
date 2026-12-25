@@ -58,9 +58,9 @@ class Batch(models.Model):
         campaign._check_issuable()
         partner.ensure_one()
         partner.check_access("read")
-        if not partner.active or partner.company_id and partner.company_id != campaign.company_id:
+        if not partner.active or (partner.company_id and partner.company_id != campaign.company_id):
             raise UserError(_("Select an active marketing partner in the campaign company or a shared contact."))
-        if not name.strip() or not 1 <= quantity <= 1000:
+        if not (name or "").strip() or not 1 <= quantity <= 1000:
             raise UserError(_("Enter a batch name and request 1 to 1,000 vouchers per batch."))
         vouchers = self.env["gt.pos.voucher"]
         used = vouchers.search_count([("campaign_id", "=", campaign.id)])
@@ -77,6 +77,10 @@ class Batch(models.Model):
         super(Batch, batch).write({"state": "issued"})
         campaign._record_issue()
         return batch
+
+    @api.ondelete(at_uninstall=False)
+    def _preserve_history(self):
+        raise AccessError(_("Issued batches cannot be deleted."))
 
     def action_cancel(self):
         self.ensure_one()

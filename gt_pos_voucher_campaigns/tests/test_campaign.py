@@ -1,5 +1,6 @@
 import csv
 import io
+import logging
 from datetime import timedelta
 from unittest.mock import patch
 
@@ -10,7 +11,7 @@ from odoo.exceptions import AccessError, UserError
 from odoo.service.model import call_kw
 from odoo.tests import TransactionCase, new_test_user, tagged
 
-from ..models.voucher import normalize_code
+from ..models.voucher import Voucher, normalize_code, redact_codes
 
 
 MODULE = "gt_pos_voucher_campaigns"
@@ -135,6 +136,10 @@ class TestCampaign(TransactionCase):
         self.assertEqual(len(set(self.codes.mapped("normalized_code"))), 3)
         for voucher in self.codes:
             self.assertTrue(normalize_code(voucher.code.lower()) == voucher.normalized_code)
+        record = logging.LogRecord("odoo.sql_db", logging.ERROR, "", 0, "query %s",
+                                   (self.codes[0].code,), None)
+        redact_codes(record)
+        self.assertEqual(record.getMessage(), "query [voucher]")
         with self.assertRaises(UserError):
             normalize_code("GTV" + "0" * 20)
         with patch("odoo.addons.gt_pos_voucher_campaigns.models.voucher.random_code",
@@ -201,6 +206,31 @@ class TestCampaign(TransactionCase):
         self.assertEqual(self.codes[0].cancellation_reason, reason)
         with self.assertRaises(UserError):
             self.batch._csv()
+
+    def test_23_payment_uncertainty_and_history(self):
+        # Seed Phase 2 history strictly in this rollback-only fixture.
+        store = self.stores[0]
+        session = self.env["pos.session"].create({"config_id": store.id})
+        order = self.env["pos.order"].create(dict(session_id=session.id, company_id=self.a.id,
+            amount_tax=0, amount_paid=0, amount_total=0, amount_return=0))
+        claim = dict(reservation_order_uuid=order.uuid, reservation_session_id=session.id,
+                     reservation_datetime=self.now, reservation_payment_started=True,
+                     reservation_expiry=self.now + timedelta(minutes=1))
+        super(Voucher, self.codes[0]).write(dict(claim, status="reserved"))
+        with freeze_time(self.terms["date_end"]):
+            self.assertEqual(self.codes[0].state, "reserved")
+            for record in (self.fixed, self.batch, self.codes[0]):
+                with self.assertRaises(UserError):
+                    record.action_cancel()
+        super(Voucher, self.codes[0]).write(dict(status="redeemed", redeemed_order_id=order.id,
+            redeemed_pos_config_id=store.id, redeemed_datetime=self.now, discount_amount_applied=20))
+        self.batch.action_cancel()
+        self.assertEqual(self.codes[0].state, "redeemed")
+        self.assertEqual(self.batch.cancelled_count, 2)
+        self.assertEqual(self.fixed.redeemed_count, 1)
+        self.assertAlmostEqual(self.fixed.redemption_rate, 1 / 3)
+        with self.assertRaises(AccessError):
+            self.codes[0].write({"status": "available"})
 
     def test_24_cashier_create(self):
         with self.assertRaises(AccessError):

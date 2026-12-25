@@ -55,7 +55,7 @@ class Campaign(models.Model):
     reference = fields.Char(required=True, readonly=True, copy=False)
     company_id = fields.Many2one("res.company", required=True, index=True,
                                  default=lambda self: self.env.company, ondelete="restrict")
-    currency_id = fields.Many2one(related="company_id.currency_id")
+    currency_id = fields.Many2one(related="company_id.currency_id", store=True, depends=["company_id"])
     date_start = fields.Datetime(required=True, tracking=True, default=fields.Datetime.now)
     date_end = fields.Datetime(required=True, tracking=True)
     discount_type = fields.Selection([("fixed", "Fixed"), ("percentage", "Percentage")],
@@ -65,7 +65,8 @@ class Campaign(models.Model):
     maximum_discount_amount = fields.Monetary(string="Percentage Cap", tracking=True)
     minimum_order_amount = fields.Monetary(tracking=True)
     maximum_voucher_quantity = fields.Integer(required=True, tracking=True)
-    allowed_pos_config_ids = fields.Many2many("pos.config", check_company=True, tracking=True)
+    allowed_pos_config_ids = fields.Many2many("pos.config", check_company=True, tracking=True,
+                                              ondelete="restrict")
     state = fields.Selection([("draft", "Draft"), ("active", "Active"),
                               ("closed", "Closed"), ("cancelled", "Cancelled")],
                              default="draft", required=True, readonly=True, tracking=True)
@@ -112,6 +113,8 @@ class Campaign(models.Model):
                     raise ValidationError(_("Only a positive fixed amount is allowed."))
             elif fixed or not 0 < pct <= 100 or cap < 0:
                 raise ValidationError(_("Enter a percentage above 0 up to 100 and a positive cap or leave it empty."))
+            if rec.currency_id != rec.company_id.currency_id:
+                raise ValidationError(_("The campaign currency no longer matches the company."))
             stores = rec.with_context(active_test=False).allowed_pos_config_ids
             stores.check_access("read")
             if any(s.company_id != rec.company_id for s in stores):
@@ -147,6 +150,11 @@ class Campaign(models.Model):
         require_manager(self)
         return result
 
+    @api.ondelete(at_uninstall=False)
+    def _preserve_history(self):
+        if any(rec.state != "draft" or rec.issuance_revision for rec in self):
+            raise AccessError(_("Campaign history cannot be deleted."))
+
     def _transition(self, target, sources):
         self.ensure_one()
         require_manager(self)
@@ -158,7 +166,10 @@ class Campaign(models.Model):
                 raise UserError(_("An expired campaign cannot be activated."))
             self._validate_terms()
         if target in ("cancelled", "closed"):
-            self.voucher_ids._check_no_reservation()
+            if self.env["gt.pos.voucher"].search_count(
+                [("campaign_id", "=", self.id), ("status", "=", "reserved")], limit=1
+            ):
+                raise UserError(_("Reconcile reserved vouchers before cancellation or closure."))
         if target == "cancelled":
             for batch in self.batch_ids.filtered(lambda b: b.state == "issued"):
                 batch.action_cancel()

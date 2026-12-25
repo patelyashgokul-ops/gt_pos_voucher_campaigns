@@ -1,3 +1,4 @@
+import logging
 import re
 import secrets
 
@@ -14,6 +15,21 @@ ALPHABET = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ"
 FORMAT = re.compile(r"GTV[" + ALPHABET + r"]{20}")
 STATES = [("available", "Available"), ("reserved", "Reserved"), ("redeemed", "Redeemed"),
           ("cancelled", "Cancelled")]
+
+
+def redact_codes(record):
+    # Odoo logs a failed SQL statement before a savepoint can catch a
+    # concurrent unique violation. Also protect debug-level RPC arguments.
+    message = record.getMessage()
+    if "GTV" in message.upper():
+        redacted = re.sub(FORMAT.pattern, "[voucher]", message, flags=re.IGNORECASE)
+        if redacted != message:
+            record.msg, record.args = redacted, ()
+    return True
+
+
+for logger_name in ("odoo.sql_db", "odoo.service.model"):
+    logging.getLogger(logger_name).addFilter(redact_codes)
 
 
 def random_code():
@@ -45,7 +61,7 @@ class Voucher(models.Model):
     issued_datetime = fields.Datetime(related="batch_id.issued_datetime")
     valid_from = fields.Datetime(related="campaign_id.date_start", store=True)
     valid_until = fields.Datetime(related="campaign_id.date_end", store=True, index=True)
-    status = fields.Selection(STATES, required=True, index=True, readonly=True)
+    status = fields.Selection(STATES, required=True, index=True, readonly=True, string="Stored Status")
     state = fields.Selection(STATES + [("expired", "Expired")], compute="_compute_state",
                              compute_sql="_state_sql", compute_sudo=False)
     reservation_order_uuid = fields.Char(copy=False)
@@ -110,7 +126,7 @@ class Voucher(models.Model):
     def _generate(self, batch):
         # Preflight collisions before ORM insertion. The global
         # existence check must include companies outside the manager's scope.
-        for attempt in range(5):
+        for _attempt in range(5):
             codes = {normalize_code(random_code()) for _ in range(batch.requested_quantity)}
             if len(codes) != batch.requested_quantity:
                 continue
