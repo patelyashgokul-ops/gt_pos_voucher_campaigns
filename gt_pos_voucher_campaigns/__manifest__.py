@@ -13,7 +13,7 @@
     "depends": ["point_of_sale", "mail"],
     "data": [
         "security/security.xml",
-        "security/ir.model.access.csv",
+        "security/ir.access.csv",
         "views/voucher_views.xml",
     ],
     "demo": ["data/demo.xml"],

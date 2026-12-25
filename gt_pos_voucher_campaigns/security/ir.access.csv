@@ -1,0 +1,9 @@
+id,name,model_id,group_id/id,operation,domain
+access_campaign,gt.pos.voucher.campaign manager,gt.pos.voucher.campaign,gt_pos_voucher_campaigns.group_manager,cru,
+rule_campaign,gt.pos.voucher.campaign company,gt.pos.voucher.campaign,,crud,"[('company_id', 'in', company_ids)]"
+access_batch,gt.pos.voucher.batch manager,gt.pos.voucher.batch,gt_pos_voucher_campaigns.group_manager,cru,
+rule_batch,gt.pos.voucher.batch company,gt.pos.voucher.batch,,crud,"[('company_id', 'in', company_ids)]"
+access_code,gt.pos.voucher manager,gt.pos.voucher,gt_pos_voucher_campaigns.group_manager,cru,
+rule_code,gt.pos.voucher company,gt.pos.voucher,,crud,"[('company_id', 'in', company_ids)]"
+access_generate_wizard,gt.pos.voucher.generate.wizard manager,gt.pos.voucher.generate.wizard,gt_pos_voucher_campaigns.group_manager,crud,
+rule_generate_wizard,gt.pos.voucher.generate.wizard company,gt.pos.voucher.generate.wizard,,crud,"[('company_id', 'in', company_ids)]"

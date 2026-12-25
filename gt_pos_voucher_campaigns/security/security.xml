@@ -13,24 +13,4 @@
         <field name="privilege_id" ref="privilege_campaign"/>
         <field name="implied_ids" eval="[Command.link(ref('group_user'))]"/>
     </record>
-    <record id="rule_campaign" model="ir.rule">
-        <field name="name">Voucher campaign by company</field>
-        <field name="model_id" ref="model_gt_pos_voucher_campaign"/>
-        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
-    </record>
-    <record id="rule_batch" model="ir.rule">
-        <field name="name">Voucher batch by company</field>
-        <field name="model_id" ref="model_gt_pos_voucher_batch"/>
-        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
-    </record>
-    <record id="rule_code" model="ir.rule">
-        <field name="name">Voucher code by company</field>
-        <field name="model_id" ref="model_gt_pos_voucher"/>
-        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
-    </record>
-    <record id="rule_generate_wizard" model="ir.rule">
-        <field name="name">Voucher generate wizard by company</field>
-        <field name="model_id" ref="model_gt_pos_voucher_generate_wizard"/>
-        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
-    </record>
 </odoo>

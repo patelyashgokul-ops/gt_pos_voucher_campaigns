@@ -31,7 +31,7 @@ class Batch(models.Model):
     marketing_partner_id = fields.Many2one("res.partner", required=True, check_company=True,
                                            index=True, ondelete="restrict")
     requested_quantity = fields.Integer(required=True)
-    generated_quantity = fields.Integer(related="issued_count")
+    generated_quantity = fields.Integer(related="issued_count", string="Generated Quantity")
     issued_datetime = fields.Datetime(required=True)
     issued_by = fields.Many2one("res.users", required=True, ondelete="restrict")
     voucher_ids = fields.One2many("gt.pos.voucher", "batch_id", readonly=True)
