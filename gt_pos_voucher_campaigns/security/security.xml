@@ -1,0 +1,36 @@
+<odoo>
+    <record id="privilege_campaign" model="res.groups.privilege">
+        <field name="name">POS Voucher Campaigns</field>
+        <field name="category_id" ref="base.module_category_sales"/>
+    </record>
+    <record id="group_user" model="res.groups">
+        <field name="name">POS Campaign User</field>
+        <field name="privilege_id" ref="privilege_campaign"/>
+        <field name="implied_ids" eval="[Command.link(ref('point_of_sale.group_pos_user'))]"/>
+    </record>
+    <record id="group_manager" model="res.groups">
+        <field name="name">POS Campaign Manager</field>
+        <field name="privilege_id" ref="privilege_campaign"/>
+        <field name="implied_ids" eval="[Command.link(ref('group_user'))]"/>
+    </record>
+    <record id="rule_campaign" model="ir.rule">
+        <field name="name">Voucher campaign by company</field>
+        <field name="model_id" ref="model_gt_pos_voucher_campaign"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    </record>
+    <record id="rule_batch" model="ir.rule">
+        <field name="name">Voucher batch by company</field>
+        <field name="model_id" ref="model_gt_pos_voucher_batch"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    </record>
+    <record id="rule_code" model="ir.rule">
+        <field name="name">Voucher code by company</field>
+        <field name="model_id" ref="model_gt_pos_voucher"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    </record>
+    <record id="rule_generate_wizard" model="ir.rule">
+        <field name="name">Voucher generate wizard by company</field>
+        <field name="model_id" ref="model_gt_pos_voucher_generate_wizard"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    </record>
+</odoo>

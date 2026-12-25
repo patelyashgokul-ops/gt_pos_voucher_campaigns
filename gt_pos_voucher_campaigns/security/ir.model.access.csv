@@ -1,0 +1,5 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_campaign,Campaign,model_gt_pos_voucher_campaign,group_manager,1,1,1,0
+access_batch,Batch,model_gt_pos_voucher_batch,group_manager,1,1,1,0
+access_code,Voucher,model_gt_pos_voucher,group_manager,1,1,1,0
+access_generate,Generation,model_gt_pos_voucher_generate_wizard,group_manager,1,1,1,1
