@@ -36,13 +36,6 @@ def random_code():
     return "GTV" + "".join(secrets.choice(ALPHABET) for _ in range(20))
 
 
-def normalize_code(value):
-    code = value.strip()
-    if not code.isascii() or not FORMAT.fullmatch(code.upper()):
-        raise ValidationError(_("Invalid voucher format. Check the characters and length."))
-    return code.upper()
-
-
 class Voucher(models.Model):
     _name = "gt.pos.voucher"
     _description = "POS Campaign Voucher"
@@ -123,11 +116,18 @@ class Voucher(models.Model):
         raise AccessError(_("Issued vouchers cannot be deleted."))
 
     @api.model
+    def _normalize_code(self, value):
+        code = value.strip() if isinstance(value, str) else ""
+        if not code.isascii() or not FORMAT.fullmatch(code.upper()):
+            raise ValidationError(self.env._("Invalid voucher format. Check the characters and length."))
+        return code.upper()
+
+    @api.model
     def _generate(self, batch):
         # Preflight collisions before ORM insertion. The global
         # existence check must include companies outside the manager's scope.
         for _attempt in range(5):
-            codes = {normalize_code(random_code()) for _ in range(batch.requested_quantity)}
+            codes = {self._normalize_code(random_code()) for _ in range(batch.requested_quantity)}
             if len(codes) != batch.requested_quantity:
                 continue
             try:

@@ -11,7 +11,7 @@ from odoo.exceptions import AccessError, UserError
 from odoo.service.model import call_kw
 from odoo.tests import TransactionCase, new_test_user, tagged
 
-from ..models.voucher import Voucher, normalize_code, redact_codes
+from ..models.voucher import Voucher, redact_codes
 
 
 MODULE = "gt_pos_voucher_campaigns"
@@ -137,13 +137,13 @@ class TestCampaign(TransactionCase):
     def test_13_unique(self):
         self.assertEqual(len(set(self.codes.mapped("normalized_code"))), 3)
         for voucher in self.codes:
-            self.assertTrue(normalize_code(voucher.code.lower()) == voucher.normalized_code)
+            self.assertTrue(self.codes._normalize_code(voucher.code.lower()) == voucher.normalized_code)
         record = logging.LogRecord("odoo.sql_db", logging.ERROR, "", 0, "query %s",
                                    (self.codes[0].code,), None)
         redact_codes(record)
         self.assertEqual(record.getMessage(), "query [voucher]")
         with self.assertRaises(UserError):
-            normalize_code("GTV" + "0" * 20)
+            self.codes._normalize_code("GTV" + "0" * 20)
         with patch("odoo.addons.gt_pos_voucher_campaigns.models.voucher.random_code",
                    return_value=self.codes[0].code) as generator:
             with self.assertRaises(UserError):
