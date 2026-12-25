@@ -24,7 +24,8 @@ class TestCampaign(TransactionCase):
         super().setUpClass()
         cls.a = cls.env.company
         cls.b = cls.env["res.company"].create({"name": "Voucher B"})
-        cls.stores = cls.env["pos.config"].create([{"name": "Central"}, {"name": "West"}])
+        cls.stores = cls.env["pos.config"].create({"name": "Central"})
+        cls.stores |= cls.env["pos.config"].create({"name": "West"})
         cls.other = cls.env["pos.config"].with_company(cls.b).create({"name": "East"})
         cls.manager = new_test_user(cls.env, login="voucher_manager", groups=MODULE + ".group_manager",
                                     company_ids=[Command.set(cls.a.ids)], company_id=cls.a.id)
