@@ -108,7 +108,7 @@ class Voucher(models.Model):
 
     @api.model
     def _generate(self, batch):
-        # Serialize overlapping candidate sets before ORM insertion. The global
+        # Preflight collisions before ORM insertion. The global
         # existence check must include companies outside the manager's scope.
         for attempt in range(5):
             codes = {normalize_code(random_code()) for _ in range(batch.requested_quantity)}

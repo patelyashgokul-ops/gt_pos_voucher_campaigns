@@ -10,10 +10,10 @@ def require_manager(records):
     if not records.env.is_superuser() and not records.env.user.has_group(
         "gt_pos_voucher_campaigns.group_manager"
     ):
-        raise AccessError(_("Only campaign managers can perform this operation."))
+        raise AccessError(records.env._("Only campaign managers can perform this operation."))
     records.check_access("write")
     if any(r.company_id not in records.env.companies for r in records):
-        raise AccessError(_("Select the company of this record first."))
+        raise AccessError(records.env._("Select the company of this record first."))
 
 
 class VoucherStatistics(models.AbstractModel):
@@ -125,6 +125,10 @@ class Campaign(models.Model):
         for vals in vals_list:
             if vals.keys() - self._editable:
                 raise AccessError(_("Campaigns must be created as drafts."))
+            start = fields.Datetime.to_datetime(vals.get("date_start") or fields.Datetime.now())
+            end = fields.Datetime.to_datetime(vals.get("date_end"))
+            if not end or end <= start or int(vals.get("maximum_voucher_quantity") or 0) <= 0:
+                raise ValidationError(_("Enter a positive capacity and an end time after the start."))
             vals.update(state="draft", reference="CAM-" + uuid4().hex[:12].upper(), issuance_revision=0)
         records = super(Campaign, self.with_context(
             default_batch_ids=False, default_voucher_ids=False
