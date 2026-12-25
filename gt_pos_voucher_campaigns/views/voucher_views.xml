@@ -1,0 +1,326 @@
+<odoo>
+    <record id="view_campaign_list" model="ir.ui.view">
+        <field name="name">gt.pos.voucher.campaign.list</field>
+        <field name="model">gt.pos.voucher.campaign</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="reference"/>
+                <field name="name"/>
+                <field name="company_id"/>
+                <field name="discount_type"/>
+                <field name="discount_amount"/>
+                <field name="discount_percentage"/>
+                <field name="date_start"/>
+                <field name="date_end"/>
+                <field name="issued_count"/>
+                <field name="redeemed_count"/>
+                <field name="redemption_rate" widget="percentage"/>
+                <field name="state" widget="badge" decoration-success="state in ('active','issued','available')" decoration-danger="state == 'cancelled'" decoration-info="state in ('reserved','redeemed')" decoration-muted="state in ('closed','expired','draft')"/>
+            </list>
+        </field>
+    </record>
+    <record id="view_campaign_search" model="ir.ui.view">
+        <field name="name">gt.pos.voucher.campaign.search</field>
+        <field name="model">gt.pos.voucher.campaign</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <field name="reference"/>
+                <field name="company_id"/>
+                <field name="state"/>
+                <filter name="draft" string="Draft" domain="[('state','=','draft')]"/>
+                <filter name="active" string="Active" domain="[('state','=','active')]"/>
+                <filter name="closed" string="Closed" domain="[('state','=','closed')]"/>
+                <filter name="cancelled" string="Cancelled" domain="[('state','=','cancelled')]"/>
+                <group>
+                    <filter name="by_company_id" string="Company" context="{'group_by':'company_id'}"/>
+                    <filter name="by_state" string="Status" context="{'group_by':'state'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+    <record id="view_campaign_form" model="ir.ui.view">
+        <field name="name">gt.pos.voucher.campaign.form</field>
+        <field name="model">gt.pos.voucher.campaign</field>
+        <field name="arch" type="xml">
+            <form>
+                <header>
+                    <button name="action_activate" string="Activate" type="object" class="btn-primary" invisible="state != 'draft'"/>
+                    <button name="action_generate" string="Generate Voucher Batch" type="object" class="btn-primary" invisible="state != 'active'"/>
+                    <button name="action_close" string="Close" type="object" invisible="state != 'active'" confirm="Close this campaign and stop further use?"/>
+                    <button name="action_cancel" type="object" string="Cancel Campaign" invisible="state not in ('draft','active')" confirm="Invalidate unused vouchers? This cannot be undone."/>
+                    <field name="state" widget="statusbar"/>
+                </header>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_batches" type="object" class="oe_stat_button" icon="fa-cubes" string="Batches"/>
+                        <button name="action_vouchers" type="object" class="oe_stat_button" icon="fa-ticket">
+                            <field name="issued_count" widget="statinfo" string="Vouchers"/>
+                        </button>
+                    </div>
+                    <field name="currency_id" invisible="1"/>
+                    <field name="reference"/>
+                    <div class="oe_title">
+                        <h1>
+                            <field name="name" readonly="issued_count or state in ('closed','cancelled')" placeholder="Campaign name"/>
+                        </h1>
+                    </div>
+                    <group>
+                        <group string="Eligibility">
+                            <field name="company_id" readonly="issued_count or state in ('closed','cancelled')"/>
+                            <field name="date_start" readonly="issued_count or state in ('closed','cancelled')"/>
+                            <field name="date_end" readonly="issued_count or state in ('closed','cancelled')"/>
+                            <field name="allowed_pos_config_ids" readonly="issued_count or state in ('closed','cancelled')" string="Eligible Stores" widget="many2many_tags" domain="[('company_id','=',company_id)]" options="{'no_create': True}"/>
+                        </group>
+                        <group string="Discount">
+                            <field name="discount_type" readonly="issued_count or state in ('closed','cancelled')"/>
+                            <field name="discount_amount" readonly="issued_count or state in ('closed','cancelled')" invisible="discount_type != 'fixed'"/>
+                            <field name="discount_percentage" readonly="issued_count or state in ('closed','cancelled')" invisible="discount_type != 'percentage'"/>
+                            <field name="maximum_discount_amount" readonly="issued_count or state in ('closed','cancelled')" invisible="discount_type != 'percentage'"/>
+                            <field name="minimum_order_amount" readonly="issued_count or state in ('closed','cancelled')"/>
+                        </group>
+                    </group>
+                    <group string="Distribution" col="6">
+                        <field name="maximum_voucher_quantity" readonly="issued_count or state in ('closed','cancelled')"/>
+                        <field name="remaining_generation_quantity"/>
+                        <field name="redemption_rate" widget="percentage"/>
+                    </group>
+                    <group string="Voucher Totals" col="6">
+                        <field name="issued_count"/>
+                        <field name="available_count"/>
+                        <field name="reserved_count"/>
+                        <field name="redeemed_count"/>
+                        <field name="expired_count"/>
+                        <field name="cancelled_count"/>
+                    </group>
+                    <field name="notes" placeholder="Internal notes"/>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+    <record id="action_campaign" model="ir.actions.act_window">
+        <field name="name">Campaigns</field>
+        <field name="res_model">gt.pos.voucher.campaign</field>
+        <field name="view_mode">list,form</field>
+    </record>
+    <record id="view_batch_list" model="ir.ui.view">
+        <field name="name">gt.pos.voucher.batch.list</field>
+        <field name="model">gt.pos.voucher.batch</field>
+        <field name="arch" type="xml">
+            <list create="0" delete="0">
+                <field name="reference"/>
+                <field name="name"/>
+                <field name="campaign_id"/>
+                <field name="marketing_partner_id"/>
+                <field name="company_id"/>
+                <field name="issued_datetime"/>
+                <field name="generated_quantity"/>
+                <field name="redeemed_count"/>
+                <field name="redemption_rate" widget="percentage"/>
+                <field name="state" widget="badge" decoration-success="state in ('active','issued','available')" decoration-danger="state == 'cancelled'" decoration-info="state in ('reserved','redeemed')" decoration-muted="state in ('closed','expired','draft')"/>
+            </list>
+        </field>
+    </record>
+    <record id="view_batch_search" model="ir.ui.view">
+        <field name="name">gt.pos.voucher.batch.search</field>
+        <field name="model">gt.pos.voucher.batch</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <field name="reference"/>
+                <field name="campaign_id"/>
+                <field name="marketing_partner_id"/>
+                <field name="company_id"/>
+                <field name="state"/>
+                <filter name="issued" string="Issued" domain="[('state','=','issued')]"/>
+                <filter name="cancelled" string="Cancelled" domain="[('state','=','cancelled')]"/>
+                <group>
+                    <filter name="by_campaign_id" string="Campaign" context="{'group_by':'campaign_id'}"/>
+                    <filter name="by_marketing_partner_id" string="Marketing Partner" context="{'group_by':'marketing_partner_id'}"/>
+                    <filter name="by_company_id" string="Company" context="{'group_by':'company_id'}"/>
+                    <filter name="by_state" string="Status" context="{'group_by':'state'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+    <record id="view_batch_form" model="ir.ui.view">
+        <field name="name">gt.pos.voucher.batch.form</field>
+        <field name="model">gt.pos.voucher.batch</field>
+        <field name="arch" type="xml">
+            <form create="0" delete="0">
+                <header>
+                    <button name="action_export" string="Export Available CSV" type="object" class="btn-primary" invisible="state != 'issued' or not available_count"/>
+                    <button name="action_cancel" type="object" string="Cancel Batch" invisible="state != 'issued'" confirm="Invalidate unused vouchers? This cannot be undone."/>
+                    <field name="state" widget="statusbar"/>
+                </header>
+                <sheet>
+                    <field name="reference" readonly="1"/>
+                    <div class="oe_title">
+                        <h1>
+                            <field name="name" readonly="1"/>
+                        </h1>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="campaign_id" readonly="1"/>
+                            <field name="marketing_partner_id" readonly="1"/>
+                            <field name="company_id"/>
+                        </group>
+                        <group>
+                            <field name="requested_quantity" readonly="1"/>
+                            <field name="issued_datetime" readonly="1"/>
+                            <field name="issued_by" readonly="1"/>
+                            <field name="redemption_rate" widget="percentage"/>
+                        </group>
+                    </group>
+                    <group string="Voucher Totals" col="6">
+                        <field name="issued_count"/>
+                        <field name="available_count"/>
+                        <field name="reserved_count"/>
+                        <field name="redeemed_count"/>
+                        <field name="expired_count"/>
+                        <field name="cancelled_count"/>
+                    </group>
+                    <field name="voucher_ids" readonly="1">
+                        <list>
+                            <field name="code"/>
+                            <field name="valid_from"/>
+                            <field name="valid_until"/>
+                            <field name="state" widget="badge" decoration-success="state in ('active','issued','available')" decoration-danger="state == 'cancelled'" decoration-info="state in ('reserved','redeemed')" decoration-muted="state in ('closed','expired','draft')"/>
+                        </list>
+                    </field>
+                    <field name="notes" placeholder="Internal notes"/>
+                </sheet>
+            </form>
+        </field>
+    </record>
+    <record id="action_batch" model="ir.actions.act_window">
+        <field name="name">Voucher Batches</field>
+        <field name="res_model">gt.pos.voucher.batch</field>
+        <field name="view_mode">list,form</field>
+    </record>
+    <record id="view_voucher_list" model="ir.ui.view">
+        <field name="name">gt.pos.voucher.voucher.list</field>
+        <field name="model">gt.pos.voucher</field>
+        <field name="arch" type="xml">
+            <list create="0" delete="0">
+                <field name="code"/>
+                <field name="campaign_id"/>
+                <field name="batch_id"/>
+                <field name="marketing_partner_id"/>
+                <field name="company_id"/>
+                <field name="valid_from"/>
+                <field name="valid_until"/>
+                <field name="state" widget="badge" decoration-success="state in ('active','issued','available')" decoration-danger="state == 'cancelled'" decoration-info="state in ('reserved','redeemed')" decoration-muted="state in ('closed','expired','draft')"/>
+            </list>
+        </field>
+    </record>
+    <record id="view_voucher_search" model="ir.ui.view">
+        <field name="name">gt.pos.voucher.voucher.search</field>
+        <field name="model">gt.pos.voucher</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="code"/>
+                <field name="campaign_id"/>
+                <field name="batch_id"/>
+                <field name="marketing_partner_id"/>
+                <field name="company_id"/>
+                <field name="state"/>
+                <filter name="available" string="Available" domain="[('state','=','available')]"/>
+                <filter name="reserved" string="Reserved" domain="[('state','=','reserved')]"/>
+                <filter name="redeemed" string="Redeemed" domain="[('state','=','redeemed')]"/>
+                <filter name="expired" string="Expired" domain="[('state','=','expired')]"/>
+                <filter name="cancelled" string="Cancelled" domain="[('state','=','cancelled')]"/>
+                <group>
+                    <filter name="by_campaign_id" string="Campaign" context="{'group_by':'campaign_id'}"/>
+                    <filter name="by_batch_id" string="Batch" context="{'group_by':'batch_id'}"/>
+                    <filter name="by_marketing_partner_id" string="Marketing Partner" context="{'group_by':'marketing_partner_id'}"/>
+                    <filter name="by_company_id" string="Company" context="{'group_by':'company_id'}"/>
+                    <filter name="by_state" string="Status" context="{'group_by':'state'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+    <record id="view_voucher_form" model="ir.ui.view">
+        <field name="name">gt.pos.voucher.voucher.form</field>
+        <field name="model">gt.pos.voucher</field>
+        <field name="arch" type="xml">
+            <form create="0" delete="0">
+                <header>
+                    <button name="action_cancel" type="object" string="Cancel Voucher" invisible="state != 'available'" confirm="Invalidate unused vouchers? This cannot be undone."/>
+                    <field name="state" widget="statusbar"/>
+                </header>
+                <sheet>
+                    <div class="oe_title">
+                        <h2>
+                            <field name="code" readonly="1"/>
+                        </h2>
+                    </div>
+                    <group>
+                        <group string="Distribution">
+                            <field name="campaign_id" readonly="1"/>
+                            <field name="batch_id" readonly="1"/>
+                            <field name="marketing_partner_id" readonly="1"/>
+                            <field name="company_id" readonly="1"/>
+                        </group>
+                        <group string="Validity">
+                            <field name="issued_datetime" readonly="1"/>
+                            <field name="valid_from" readonly="1"/>
+                            <field name="valid_until" readonly="1"/>
+                        </group>
+                    </group>
+                    <field name="currency_id" invisible="1" readonly="1"/>
+                    <group>
+                        <group string="Redemption">
+                            <field name="redeemed_order_id" readonly="1"/>
+                            <field name="redeemed_pos_config_id" readonly="1"/>
+                            <field name="redeemed_datetime" readonly="1"/>
+                            <field name="discount_amount_applied" readonly="1"/>
+                            <field name="replacement_of_id" readonly="1"/>
+                        </group>
+                        <group string="Cancellation">
+                            <field name="cancelled_by" readonly="1"/>
+                            <field name="cancelled_datetime" readonly="1"/>
+                            <field name="cancellation_reason" readonly="1"/>
+                        </group>
+                    </group>
+                    <field name="notes" placeholder="Internal notes"/>
+                </sheet>
+            </form>
+        </field>
+    </record>
+    <record id="action_voucher" model="ir.actions.act_window">
+        <field name="name">Vouchers</field>
+        <field name="res_model">gt.pos.voucher</field>
+        <field name="view_mode">list,form</field>
+    </record>
+    <record id="view_generate_wizard_form" model="ir.ui.view">
+        <field name="name">gt.pos.voucher.generate.wizard.form</field>
+        <field name="model">gt.pos.voucher.generate.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Generate Voucher Batch">
+                <group>
+                    <field name="campaign_id" readonly="1" force_save="1"/>
+                    <field name="company_id" invisible="1"/>
+                    <field name="maximum_voucher_quantity"/>
+                    <field name="issued_count"/>
+                    <field name="remaining_generation_quantity"/>
+                    <field name="batch_name"/>
+                    <field name="marketing_partner_id" options="{'no_create': True}"/>
+                    <field name="quantity" string="Requested Quantity"/>
+                </group>
+                <p>Issue up to 1,000 vouchers per request. Split larger distributions into separate batches.</p>
+                <footer>
+                    <button name="action_issue" type="object" string="Issue Batch" class="btn-primary"/>
+                    <button special="cancel" string="Discard" class="btn-secondary"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+    <menuitem id="menu_campaigns" name="Voucher Campaigns" parent="point_of_sale.menu_point_root" groups="group_manager" sequence="65">
+        <menuitem id="menu_campaign" action="action_campaign" sequence="10"/>
+        <menuitem id="menu_batch" action="action_batch" sequence="20"/>
+        <menuitem id="menu_voucher" action="action_voucher" sequence="30"/>
+    </menuitem>
+</odoo>

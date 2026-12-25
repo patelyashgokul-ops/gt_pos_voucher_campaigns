@@ -1,0 +1,25 @@
+<odoo noupdate="1">
+    <record id="demo_campaign" model="gt.pos.voucher.campaign">
+        <field name="name">Summer Shopping Campaign</field>
+        <field name="company_id" ref="base.main_company"/>
+        <field name="allowed_pos_config_ids" eval="[Command.set([ref('point_of_sale.pos_config_main')])]"/>
+        <field name="date_start" eval="datetime.now() - timedelta(days=1)"/>
+        <field name="date_end" eval="datetime.now() + timedelta(days=90)"/>
+        <field name="discount_amount">20</field>
+        <field name="minimum_order_amount">100</field>
+        <field name="maximum_voucher_quantity">500</field>
+    </record>
+    <function model="gt.pos.voucher.campaign" name="action_activate" eval="[[ref('demo_campaign')]]"/>
+    <record id="demo_partner_0" model="res.partner">
+        <field name="name">Shopping Mall Partner</field>
+    </record>
+    <function model="gt.pos.voucher.generate.wizard" name="action_issue">
+        <value model="gt.pos.voucher.generate.wizard" eval="[obj().create({'campaign_id': ref('demo_campaign'), 'marketing_partner_id': ref('demo_partner_0'), 'quantity': 3, 'batch_name': 'Shopping Mall Partner launch'}).id]"/>
+    </function>
+    <record id="demo_partner_1" model="res.partner">
+        <field name="name">Digital Marketing Agency</field>
+    </record>
+    <function model="gt.pos.voucher.generate.wizard" name="action_issue">
+        <value model="gt.pos.voucher.generate.wizard" eval="[obj().create({'campaign_id': ref('demo_campaign'), 'marketing_partner_id': ref('demo_partner_1'), 'quantity': 3, 'batch_name': 'Digital Marketing Agency launch'}).id]"/>
+    </function>
+</odoo>
