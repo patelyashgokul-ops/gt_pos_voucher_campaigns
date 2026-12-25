@@ -28,9 +28,11 @@ class TestCampaign(TransactionCase):
         cls.stores = cls.env["pos.config"].create({"name": "Central"})
         cls.stores |= cls.env["pos.config"].create({"name": "West"})
         cls.other = cls.env["pos.config"].with_company(cls.b).create({"name": "East", "payment_method_ids": []})
-        cls.manager = new_test_user(cls.env, login="voucher_manager", groups=MODULE + ".group_manager",
+        cls.manager = new_test_user(cls.env, context={"no_reset_password": True},
+                                    login="voucher_manager", groups=MODULE + ".group_manager",
                                     company_ids=[Command.set(cls.a.ids)], company_id=cls.a.id)
-        cls.cashier = new_test_user(cls.env, login="voucher_cashier", groups=MODULE + ".group_user",
+        cls.cashier = new_test_user(cls.env, context={"no_reset_password": True},
+                                    login="voucher_cashier", groups=MODULE + ".group_user",
                                     company_ids=[Command.set(cls.a.ids)], company_id=cls.a.id)
         cls.partner, cls.partner_b = cls.env["res.partner"].create([
             {"name": "Mall", "company_id": False}, {"name": "Agency", "company_id": cls.b.id}
